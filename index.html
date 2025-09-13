@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Classe les mots</title>
+<!-- Import de Comic Neue si Comic Sans MS n'est pas disponible -->
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body { 
+    font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif; 
+    margin:0; 
+    padding:0; 
+    background: linear-gradient(180deg,#f9f9f9,#dff9fb);
+}
+h1, h2, h3, label, select, button, .mot, .cible, .message {
+    font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+}
+h1 { 
+    text-align:center; 
+    color:#2c3e50; 
+    font-size:48px; 
+    margin:20px 0 10px; 
+    text-shadow:2px 2px #bdc3c7;
+}
+.jeu h2 { 
+    text-align:center; 
+    font-size:28px; 
+    margin:0 0 20px;
+}
+.menu {
+    margin:40px auto; 
+    background:white; 
+    border-radius:20px; 
+    padding:30px; 
+    max-width:500px; 
+    text-align:center; 
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+.menu h2 {
+    margin-bottom:20px; 
+    font-size:28px; 
+    color:#16a085;
+}
+label {font-size:22px; display:block; margin:15px 0 5px;}
+select {font-size:20px; padding:8px; border-radius:10px; border:2px solid #7f8c8d;}
+button {padding:12px 25px; margin:10px; font-size:22px; cursor:pointer; border-radius:15px; border:none; background-color:#3498db; color:white; transition:0.3s;}
+button:hover {background-color:#2980b9;}
+.jeu {margin:30px auto; max-width:1000px;}
+.zoneJeu {display:flex; justify-content:space-between; gap:50px;}
+#zoneMots,#zoneCibles {display:flex; flex-direction:column; gap:10px; width:45%;}
+#zoneMots .mot,#zoneCibles .cible {
+    font-size:24px; 
+    padding:12px 15px; 
+    background:#ecf0f1; 
+    border:2px solid #7f8c8d; 
+    border-radius:8px; 
+    cursor:grab; 
+    text-align:left; 
+    min-width:220px; 
+    box-sizing:border-box; 
+    white-space:nowrap; 
+    overflow:hidden; 
+    text-overflow:ellipsis; 
+    height:45px; 
+    display:flex; 
+    align-items:center;
+    font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+}
+.mot:active {cursor:grabbing;}
+.cible {background:#f9f9f9; border:2px dashed #7f8c8d;}
+.cible.plein {border-style:solid; background:#dff9fb;}
+.message {margin-top:20px; font-weight:bold; font-size:24px; text-align:center;}
+</style>
+</head>
+<body>
+<h1>🐱 Classe les mots 🍎</h1>
+<div class="menu">
+  <h2>Choisis ton activité ✨</h2>
+  <label for="niveau">Niveau :</label>
+  <select id="niveau">
+    <option value="facile">🐶 Facile</option>
+    <option value="difficile">📚 Difficile</option>
+    <option value="expert">⭐ Expert</option>
+  </select>
+  <label for="nbMots">Nombre de mots :</label>
+  <select id="nbMots">
+    <option value="4">4 mots</option>
+    <option value="5">5 mots</option>
+    <option value="6">6 mots</option>
+    <option value="7">7 mots</option>
+  </select>
+  <br>
+  <button onclick="demarrerJeu()">🚀 Commencer</button>
+</div>
+
+<div class="jeu" style="display:none;">
+  <h2>Glisse les mots dans l'ordre alphabétique</h2>
+  <div class="zoneJeu">
+    <div>
+      <h3>📝 Tes étiquettes</h3>
+      <div id="zoneMots"></div>
+    </div>
+    <div>
+      <h3>📦 Classe-les ici</h3>
+      <div id="zoneCibles"></div>
+    </div>
+  </div>
+  <div style="text-align:center;">
+    <button onclick="verifierOrdre()">✅ Vérifier l'ordre</button>
+    <button onclick="suivant()">➡️ Suivant</button>
+    <button onclick="retourMenu()">🏠 Accueil</button>
+  </div>
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+// ======================= Listes des mots =======================
+const motsParNiveau = {
+  facile:[
+    ["pomme","banane","kiwi","fraise","raisin","melon","poire"],
+    ["chat","chien","lapin","souris","lion","tigre","ours"],
+    ["voiture","vélo","bateau","train","avion","bus","moto"],
+    ["rouge","bleu","vert","jaune","rose","violet","noir"],
+    ["chaise","table","lit","lampe","porte","coussin","fenêtre"],
+    ["piano","guitare","flûte","trompette","violon","tambour","harpe"]
+  ],
+  difficile:[
+    ["maison","mètre","moulin","mousse","mouche","melon","montre"],
+    ["poule","piano","pince","plage","poire","paon","papier"],
+    ["balle","banjo","banc","barque","bande","bazar","biberon"],
+    ["tarte","table","tissu","tapis","tente","toboggan","trompette"],
+    ["fleur","flocon","flamme","flûte","flaque","flèche","flan"]
+  ],
+  expert:[
+    ["poisson","poireau","pommier","pollen","police","poche","pouce"],
+    ["bouteille","bougie","boulon","bouche","boucle","boussole","bouquet"],
+    ["chaton","chapeau","chambre","chance","chanter","charbon","chatte"],
+    ["fraise","framboise","frère","froid","fromage","franchise","fringale"],
+    ["glace","glaçon","gomme","globe","glouton","glisser","gland"]
+  ]
+};
+
+let mots=[];
+let niveauActuel="";
+let nbMotsActuel=0;
+
+function shuffle(array){return array.sort(()=>Math.random()-0.5);}
+
+function demarrerJeu(){
+  niveauActuel=document.getElementById("niveau").value;
+  nbMotsActuel=parseInt(document.getElementById("nbMots").value);
+  nouvelleListe();
+  document.querySelector(".menu").style.display="none";
+  document.querySelector(".jeu").style.display="block";
+  document.getElementById("message").innerText="";
+}
+
+function nouvelleListe(){
+  const listeNiveau=motsParNiveau[niveauActuel];
+  const index=Math.floor(Math.random()*listeNiveau.length);
+  mots=shuffle([...listeNiveau[index]]).slice(0,nbMotsActuel);
+  afficherMots(nbMotsActuel);
+}
+
+function afficherMots(nbMots){
+  const zoneMots=document.getElementById("zoneMots");
+  const zoneCibles=document.getElementById("zoneCibles");
+  zoneMots.innerHTML="";
+  zoneCibles.innerHTML="";
+  mots.forEach((mot,i)=>{
+    const div=document.createElement("div");
+    div.className="mot";
+    div.innerText=mot;
+    div.draggable=true;
+    div.id="mot-"+i;
+    div.ondragstart=(e)=>e.dataTransfer.setData("text",e.target.id);
+    zoneMots.appendChild(div);
+  });
+  for(let i=0;i<nbMots;i++){
+    const cible=document.createElement("div");
+    cible.className="cible";
+    cible.ondragover=(e)=>e.preventDefault();
+    cible.ondrop=(e)=>{
+      e.preventDefault();
+      const data=e.dataTransfer.getData("text");
+      const mot=document.getElementById(data);
+      if(cible.firstChild){zoneMots.appendChild(cible.firstChild);}
+      cible.appendChild(mot);
+      cible.classList.add("plein");
+    };
+    zoneCibles.appendChild(cible);
+  }
+}
+
+function verifierOrdre(){
+  const cibles=document.querySelectorAll(".cible");
+  const motPlaces=Array.from(cibles).map(c=>c.firstChild?c.firstChild.innerText:"");
+  if(motPlaces.includes("")){
+    document.getElementById("message").innerText="⚠️ Place tous les mots avant de vérifier !";
+    return;
+  }
+  const copie=[...motPlaces].sort((a,b)=>a.localeCompare(b,'fr'));
+  const correct=motPlaces.every((mot,i)=>mot===copie[i]);
+  document.getElementById("message").innerText=correct?"🎉 Bravo ! C'est le bon ordre !":"❌ Essaie encore !";
+}
+
+function retourMenu(){
+  document.querySelector(".menu").style.display="block";
+  document.querySelector(".jeu").style.display="none";
+}
+
+function suivant(){
+  nouvelleListe();
+  document.getElementById("message").innerText="";
+}
+</script>
+</body>
+</html>
